@@ -1,0 +1,6 @@
+{
+  "name": "CEO OS",
+  "description": "Executive operating system for a UAE business ecosystem spanning business setup, digital marketing, and technology services with an annual AED 1,000,000 revenue target.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
