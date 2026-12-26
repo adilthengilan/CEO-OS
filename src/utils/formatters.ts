@@ -1,3 +1,4 @@
+import { CANONICAL_ORGANIZATION_ID, filterByOrganizationAndDivision } from '../../shared/domain/isolation';
 import type {
   AgentStatus,
   ApprovalStatus,
@@ -57,8 +58,17 @@ export function matchesDivisionScope(
   recordDivision: DivisionId | 'shared',
   scope: DivisionScope,
 ): boolean {
-  if (scope === 'all') return true;
-  return recordDivision === scope || recordDivision === 'shared';
+  return (
+    filterByOrganizationAndDivision(
+      [{ organizationId: CANONICAL_ORGANIZATION_ID, divisionId: recordDivision }],
+      {
+        organizationId: CANONICAL_ORGANIZATION_ID,
+        authorizedDivisions: ['adziink', 'tamkin_express'],
+        requestedScope: scope,
+        includeSharedInSingleDivision: true,
+      },
+    ).length === 1
+  );
 }
 
 export function departmentLabel(id: DepartmentId | 'company'): string {

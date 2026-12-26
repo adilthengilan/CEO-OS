@@ -8,6 +8,8 @@ import {
   CheckSquare,
   Compass,
   FolderKanban,
+  Lock,
+  ScrollText,
   ShieldCheck,
   Target,
   TrendingUp,
@@ -15,8 +17,10 @@ import {
   Workflow,
   X,
 } from 'lucide-react';
+import { useAuth } from '../../app/AuthContext';
+import { ROLE_PERMISSIONS } from '../../config/permissions';
 import type { DivisionScope, NavSectionId } from '../../types/domain';
-import { useWorkspace } from '../../context/WorkspaceContext';
+import { useWorkspace } from '../../hooks/useWorkspace';
 import { matchesDivisionScope } from '../../utils/formatters';
 
 interface NavGroup {
@@ -59,6 +63,7 @@ export const NAV_GROUPS: NavGroup[] = [
       { id: 'knowledge', label: 'Company Knowledge', icon: BookOpen },
       { id: 'automation', label: 'Automation Center', icon: Workflow },
       { id: 'approvals', label: 'Approvals & Audit', icon: ShieldCheck },
+      { id: 'audit', label: 'Audit & Governance', icon: ScrollText },
     ],
   },
 ];
@@ -70,8 +75,15 @@ export function Sidebar({
   mobileOpen: boolean;
   onCloseMobile: () => void;
 }) {
-  const { state, activeSection, setActiveSection, divisionScope, setDivisionScope } =
-    useWorkspace();
+  const {
+    state,
+    activeSection,
+    setActiveSection,
+    divisionScope,
+    setDivisionScope,
+    allowedDivisions,
+  } = useWorkspace();
+  const { verifiedIdentity } = useAuth();
 
   const pendingApprovals = state.approvals.filter(
     (a) => a.status === 'pending' && matchesDivisionScope(a.division, divisionScope),
@@ -121,15 +133,23 @@ export function Sidebar({
             ['tamkin_express', 'Tamkin'],
           ] as [DivisionScope, string][]).map(([key, label]) => {
             const active = divisionScope === key;
+            const permitted =
+              key === 'all'
+                ? allowedDivisions.includes('adziink') &&
+                  allowedDivisions.includes('tamkin_express')
+                : allowedDivisions.includes(key);
             return (
               <button
                 key={key}
                 type="button"
+                disabled={!permitted}
                 onClick={() => setDivisionScope(key)}
-                className={`px-1.5 py-1.5 rounded text-[11px] font-medium transition-colors cursor-pointer whitespace-nowrap ${
-                  active
-                    ? 'bg-[#1456FF] text-white'
-                    : 'text-slate-400 hover:text-slate-200'
+                className={`px-1.5 py-1.5 rounded text-[11px] font-medium transition-colors whitespace-nowrap ${
+                  !permitted
+                    ? 'text-slate-600 opacity-45 cursor-not-allowed'
+                    : active
+                      ? 'bg-[#1456FF] text-white cursor-pointer'
+                      : 'text-slate-400 hover:text-slate-200 cursor-pointer'
                 }`}
               >
                 {label}
@@ -160,6 +180,11 @@ export function Sidebar({
                       ? openTasks
                       : null;
 
+                const isRestrictedAudit =
+                  item.id === 'audit' &&
+                  Boolean(verifiedIdentity) &&
+                  !ROLE_PERMISSIONS[verifiedIdentity!.role]?.canViewAudit;
+
                 return (
                   <button
                     key={item.id}
@@ -180,7 +205,9 @@ export function Sidebar({
                       />
                       <span className="truncate whitespace-nowrap">{item.label}</span>
                     </span>
-                    {count !== null && (
+                    {isRestrictedAudit ? (
+                      <Lock className="w-3.5 h-3.5 text-slate-500 shrink-0" aria-label="Restricted to Owner and CEO" />
+                    ) : count !== null ? (
                       <span
                         className={`font-mono tabular-nums text-[11px] shrink-0 ${
                           item.id === 'approvals' && pendingApprovals > 0
@@ -192,7 +219,7 @@ export function Sidebar({
                       >
                         {count}
                       </span>
-                    )}
+                    ) : null}
                   </button>
                 );
               })}
@@ -216,10 +243,12 @@ export function Sidebar({
           />
           <div className="min-w-0 flex-1">
             <div className="text-[13px] font-medium text-slate-100 truncate">
-              {state.profile.displayName}
+              {verifiedIdentity?.displayName ?? state.profile.displayName}
             </div>
             <div className="text-[11px] text-slate-500 truncate">
-              Settings · FY{state.profile.fiscalYear}
+              {verifiedIdentity
+                ? `${ROLE_PERMISSIONS[verifiedIdentity.role]?.label ?? verifiedIdentity.role} · Settings`
+                : `Settings · FY${state.profile.fiscalYear}`}
             </div>
           </div>
         </button>

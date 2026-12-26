@@ -1,8 +1,9 @@
 import React from 'react';
-import { Menu, Plus } from 'lucide-react';
-import type { NavSectionId, UserRole } from '../../types/domain';
-import { useWorkspace } from '../../context/WorkspaceContext';
-import { ROLE_PERMISSIONS } from '../../services/repository';
+import { LogOut, Menu, Plus, ShieldAlert, ShieldCheck } from 'lucide-react';
+import type { NavSectionId } from '../../types/domain';
+import { useAuth } from '../../app/AuthContext';
+import { useWorkspace } from '../../hooks/useWorkspace';
+import { ROLE_PERMISSIONS } from '../../config/permissions';
 import { divisionLabel } from '../../utils/formatters';
 import { NAV_GROUPS } from './Sidebar';
 
@@ -22,8 +23,13 @@ export function TopHeader({
   onOpenMobileMenu: () => void;
   onQuickCreateTask: () => void;
 }) {
-  const { state, activeSection, divisionScope, permissions, switchRole } = useWorkspace();
+  const { activeSection, divisionScope, permissions } = useWorkspace();
+  const { verifiedIdentity, signOut, isBusy } = useAuth();
   const breadcrumb = findSectionLabel(activeSection);
+  const roleLabel = verifiedIdentity
+    ? ROLE_PERMISSIONS[verifiedIdentity.role]?.label ?? verifiedIdentity.role
+    : 'Unverified';
+  const isLocalDevAuth = verifiedIdentity?.authMode === 'LOCAL_DEVELOPMENT_AUTH';
 
   return (
     <header className="h-16 sticky top-0 z-30 bg-[#0B0E14]/95 backdrop-blur-sm border-b border-white/[0.075] px-4 sm:px-6 lg:px-8 flex items-center justify-between gap-4">
@@ -50,24 +56,37 @@ export function TopHeader({
         </div>
       </div>
 
-      <div className="flex items-center gap-4 shrink-0">
-        <div className="hidden md:flex items-center gap-2 text-xs text-slate-400">
-          <label htmlFor="header-role-select" className="sr-only">
-            Preview role
-          </label>
-          <span className="text-slate-500 whitespace-nowrap">Role</span>
-          <select
-            id="header-role-select"
-            value={state.profile.currentRole}
-            onChange={(e) => switchRole(e.target.value as UserRole)}
-            className="bg-[#131822] border border-white/[0.09] rounded-md px-2.5 py-1.5 text-xs text-slate-200 focus:outline-none focus:border-[#1456FF] cursor-pointer"
-          >
-            {(Object.keys(ROLE_PERMISSIONS) as UserRole[]).map((role) => (
-              <option key={role} value={role}>
-                {ROLE_PERMISSIONS[role].label}
-              </option>
-            ))}
-          </select>
+      <div className="flex items-center gap-3 shrink-0">
+        <div
+          className={`hidden md:flex items-center gap-2 px-2.5 py-1.5 rounded-md bg-[#131822] text-xs border ${
+            isLocalDevAuth ? 'border-amber-500/35' : 'border-white/[0.08]'
+          }`}
+          title={
+            isLocalDevAuth
+              ? `LOCAL_DEVELOPMENT_AUTH · Organization: ${verifiedIdentity?.organizationId ?? '—'}`
+              : `Verified Organization: ${verifiedIdentity?.organizationId ?? '—'}`
+          }
+        >
+          {isLocalDevAuth ? (
+            <>
+              <ShieldAlert className="w-3.5 h-3.5 text-amber-400 shrink-0" />
+              <span className="font-mono text-[10px] uppercase tracking-wider text-amber-300 whitespace-nowrap">
+                LOCAL_DEVELOPMENT_AUTH
+              </span>
+              <span className="text-slate-600" aria-hidden="true">
+                ·
+              </span>
+            </>
+          ) : (
+            <ShieldCheck className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
+          )}
+          <span className="text-slate-200 font-medium whitespace-nowrap">{roleLabel}</span>
+          <span className="text-slate-600" aria-hidden="true">
+            ·
+          </span>
+          <span className="font-mono text-[11px] text-slate-400 whitespace-nowrap">
+            {verifiedIdentity?.organizationId}
+          </span>
         </div>
 
         <button
@@ -78,6 +97,18 @@ export function TopHeader({
         >
           <Plus className="w-3.5 h-3.5" />
           <span>New Task</span>
+        </button>
+
+        <button
+          type="button"
+          disabled={isBusy}
+          onClick={() => void signOut()}
+          title="Sign Out"
+          aria-label="Sign Out"
+          className="inline-flex items-center gap-1.5 px-2.5 py-2 rounded-md border border-white/[0.09] bg-[#131822] hover:bg-[#181F2C] text-xs text-slate-300 hover:text-white transition-colors cursor-pointer shrink-0"
+        >
+          <LogOut className="w-3.5 h-3.5" />
+          <span className="hidden sm:inline">Sign Out</span>
         </button>
       </div>
     </header>

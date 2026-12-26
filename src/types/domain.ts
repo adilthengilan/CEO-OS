@@ -11,9 +11,16 @@ export type NavSectionId =
   | 'knowledge'
   | 'automation'
   | 'approvals'
+  | 'audit'
   | 'settings';
 
-export type UserRole = 'owner' | 'department_lead' | 'analyst';
+export type UserRole =
+  | 'owner'
+  | 'ceo'
+  | 'department_lead'
+  | 'manager'
+  | 'employee'
+  | 'analyst';
 
 export type DivisionId = 'adziink' | 'tamkin_express';
 export type DivisionScope = 'all' | DivisionId;
@@ -47,6 +54,7 @@ export interface DivisionProfile {
 }
 
 export interface WorkspaceProfile {
+  organizationId?: string;
   companyName: string;
   ecosystemLabel: string;
   currency: 'AED';
@@ -359,10 +367,15 @@ export interface BackendHealthStatus {
   phase: string;
   timestamp: string;
   environment: string;
+  organizationId?: string;
   capabilities: {
     aiOrchestrationKeyPresent: boolean;
     autonomousExecutionEnabled: boolean;
     firestoreConfigured: boolean;
+    authProviderConfigured?: boolean;
+    firebaseProjectIdConfigured?: boolean;
+    localDevAuthEnabled?: boolean;
+    authModeLabel?: string;
     persistenceMode: string;
   };
 }
